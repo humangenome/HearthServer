@@ -11,7 +11,7 @@
 
 # HearthServer
 
-[Bellwright](https://store.steampowered.com/app/1812450/) has no dedicated server. Its multiplayer is co-op for up to four people, hosted from one player's copy of the game. HearthServer adds a Bellwright dedicated server. Players join it by IP with the [Hearth app](https://github.com/HumanGenome/Hearth).
+HearthServer adds a [Bellwright](https://store.steampowered.com/app/1812450/) dedicated server. Players join it by IP with the [Hearth app](https://github.com/HumanGenome/Hearth).
 
 This repo is the whole server side. The player app is closed source.
 
