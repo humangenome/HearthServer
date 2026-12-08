@@ -15,7 +15,7 @@
 //
 // Files (HearthServer owns both): <root>\HearthServer\data\identity\token.key (64 hex = the 32-byte HMAC key) and
 // <root>\HearthServer\data\identity\steam-map.tsv ("steam64<TAB>first computer id" lines). Log: <Logs>\bw_identity.log,
-// never the token. Build-locked to Bellwright 24840601 (SizeOfImage plus the prologue of every function it calls or
+// never the token. Build-locked to Bellwright 27208131 (SizeOfImage plus the prologue of every function it calls or
 // hooks); on any other build it installs nothing and says so.
 //
 // Join password (2026-11-02, Hearth:JoinPassword): the same hook also refuses a join that does not carry the
@@ -45,21 +45,26 @@
 namespace
 {
 constexpr wchar_t kGameModule[] = L"BellwrightGame-Win64-Shipping.exe";
-constexpr std::uintptr_t kExpectedImageSize = 0x0ce02000;
+constexpr std::uintptr_t kExpectedImageSize = 0x0d373000;
 
-// ---- game functions (build 24840601, from the game's PDB; RVA = .text offset + 0x1000) --------------------------
-constexpr std::uintptr_t kRvaPreLogin = 0x064A6F60;           // AMistOasisGameMode::PreLogin (hooked)
-constexpr std::uintptr_t kRvaUniqueIdFromString = 0x03F54A30; // FUniqueNetIdRepl::UniqueIdFromString(FName, const FString&)
-constexpr std::uintptr_t kRvaFNameCtor = 0x013BB710;          // FName::FName(const TCHAR*, EFindName)
-constexpr std::uintptr_t kRvaFStringAssign = 0x0120CF80;      // FString::operator=(const TCHAR*), the game's own refusal write
+// ---- game functions (build 27208131, from the game's PDB; RVA = .text offset + 0x1000) --------------------------
+constexpr std::uintptr_t kRvaPreLogin = 0x0665B5F0;           // AMistOasisGameMode::PreLogin (hooked)
+constexpr std::uintptr_t kRvaUniqueIdFromString = 0x03F621D0; // FUniqueNetIdRepl::UniqueIdFromString(FName, const FString&)
+constexpr std::uintptr_t kRvaFNameCtor = 0x013C7190;          // FName::FName(const TCHAR*, EFindName)
+constexpr std::uintptr_t kRvaFStringAssign = 0x01218840;      // FString::operator=(const TCHAR*), the game's own refusal write
 
-constexpr unsigned char kPreLoginPrologue[16] = {
-    0x40, 0x53,                   // push rbx
-    0x56,                         // push rsi
-    0x57,                         // push rdi
-    0x48, 0x83, 0xEC, 0x40,       // sub rsp, 40h
-    0x48, 0x8B, 0x01,             // mov rax, [rcx]
-    0x48, 0x89, 0x6C, 0x24, 0x60, // mov [rsp+60h], rbp
+// Build 27208131's PreLogin saves seven registers and takes a stack cookie (the next instruction, mov rax,[rip+...],
+// is rip-relative and stays in the game). The 18 bytes below are whole instructions, position independent, and no
+// branch in PreLogin lands inside them (checked in the build's own code, 2026-12-07).
+constexpr unsigned char kPreLoginPrologue[18] = {
+    0x40, 0x53,                               // push rbx
+    0x55,                                     // push rbp
+    0x56,                                     // push rsi
+    0x57,                                     // push rdi
+    0x41, 0x54,                               // push r12
+    0x41, 0x56,                               // push r14
+    0x41, 0x57,                               // push r15
+    0x48, 0x81, 0xEC, 0x80, 0x00, 0x00, 0x00, // sub rsp, 80h
 };
 constexpr unsigned char kUniqueIdFromStringPrologue[10] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x20};
 constexpr unsigned char kFNameCtorPrologue[10] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC, 0x30};
@@ -388,7 +393,7 @@ void Install()
     ResolvePaths();
     if (!ReadModuleBase())
     {
-        Log("install refused: not Bellwright build 24840601 (module or SizeOfImage differs; join password NOT enforced)");
+        Log("install refused: not Bellwright build 27208131 (module or SizeOfImage differs; join password NOT enforced)");
         return;
     }
     if (!PrologueMatches(kRvaPreLogin, kPreLoginPrologue, sizeof(kPreLoginPrologue)) ||
@@ -396,7 +401,7 @@ void Install()
         !PrologueMatches(kRvaFNameCtor, kFNameCtorPrologue, sizeof(kFNameCtorPrologue)) ||
         !PrologueMatches(kRvaFStringAssign, kFStringAssignPrologue, sizeof(kFStringAssignPrologue)))
     {
-        Log("install refused: a prologue does not match build 24840601 (no identity swap, join password NOT enforced)");
+        Log("install refused: a prologue does not match build 27208131 (no identity swap, join password NOT enforced)");
         return;
     }
     g_uniqueIdFromString = reinterpret_cast<UniqueIdFromStringFn>(g_base + kRvaUniqueIdFromString);
@@ -409,7 +414,7 @@ void Install()
         Log("install refused: no memory for the trampoline");
         return;
     }
-    // the stolen 16 bytes are position independent (see kPreLoginPrologue)
+    // the stolen 18 bytes are position independent (see kPreLoginPrologue)
     std::memcpy(trampoline, target, sizeof(kPreLoginPrologue));
     WriteAbsoluteJump(trampoline + sizeof(kPreLoginPrologue), target + sizeof(kPreLoginPrologue));
     FlushInstructionCache(GetCurrentProcess(), trampoline, 64);

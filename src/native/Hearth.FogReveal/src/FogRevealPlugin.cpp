@@ -15,7 +15,8 @@
 // game's own BlueprintCallable UMapViewComponent::GetViewCoordinates and writes a request
 // file; this DLL validates the actor and writes the bytes.  No game code is called here.
 //
-// Build-locked to Bellwright 24840601 (SizeOfImage + AMapFog::GetFogAtLocation prologue).
+// Build-locked to Bellwright 27208131 (SizeOfImage + AMapFog::GetFogAtLocation prologue). AMapFog's fields did not move
+// from 24840601: 42 of its 43 functions read the same offsets (0x310, 0x420 in GetFogAtLocation, QueryMapFog, RestoreMapFog).
 //
 // API 2 (2026-10-22, bw_fog v0.1.5): the request may carry counts=0, which skips the whole-map
 // count (every pixel into two histograms); bw_fog asks for it only at boot and every Nth stamp.
@@ -36,9 +37,9 @@
 namespace
 {
 constexpr wchar_t kGameModule[] = L"BellwrightGame-Win64-Shipping.exe";
-constexpr std::uintptr_t kExpectedImageSize = 0x0ce02000;
-// AMapFog::GetFogAtLocation (build 24840601): the reader of the array we write.
-constexpr std::uintptr_t kGetFogAtLocationRva = 0x04579150;
+constexpr std::uintptr_t kExpectedImageSize = 0x0d373000;
+// AMapFog::GetFogAtLocation (build 27208131): the reader of the array we write.
+constexpr std::uintptr_t kGetFogAtLocationRva = 0x0458bc20;
 constexpr unsigned char kGetFogAtLocationPrologue[16] = {
     0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18, 0x57, 0x48, 0x83, 0xEC, 0x40, 0x83};
 constexpr std::uintptr_t kFogSizeOffset = 0x310;        // int32 FogRenderTargetSize (N)

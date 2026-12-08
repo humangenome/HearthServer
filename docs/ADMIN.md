@@ -8,7 +8,7 @@ Admin guide for the **complete host package**: the supervisor plus the host-side
 HearthServer\
 ├── HearthServer.exe          the host supervisor (RCON, query, HTTP API)
 ├── appsettings.json           per-instance config
-ue4ss\                         host-side UE4SS layout (bw_host, bw_fog, bw_seat4, signatures)
+ue4ss\                         host-side UE4SS layout (bw_host, bw_fog, bw_seat4, bw_pause, bw_ident, signatures)
 engine-ini\                    Engine.ini host/client reference templates
 redist\                        dormant WARP fallback
 host-instance.ps1              the host launcher (stage, launch, patch, supervise)
@@ -24,7 +24,7 @@ The `Hearth` block carries the per-instance config. At minimum set:
 - `RconPassword`: required for RCON and the admin API
 - `ServerName`: shown in server query and server lists
 - `JoinPassword`: optional. Empty means anyone with the address can join. When set, Hearth asks each player for it and the server refuses a join without it before the player gets a character. Takes effect at the next start.
-- `MaxPlayers`: up to 4, the game's own limit
+- `MaxPlayers`: up to 4
 - `AdminSteamIds`: Steam64 IDs that get the game's host flag in the world, the one Bellwright normally gives the player who hosts. The player must also prove the admin password: they add the server through its admin link or save the matching RCON password in Hearth. A Steam64 alone never grants it; HearthServer checks a one-use ticket from the app against the connection Bellwright accepted before the host sets the flag.
 
 Gameplay settings (raids, spoilage, damage, village needs and the rest of the game's 21 settings) are not changed from the in-game menu on a dedicated host: Bellwright only saves that menu on the machine that hosts. Set them in `HearthServer\data\gameplay-settings.cfg` instead. The launch script writes a template on the first start; set `managed=1` and the server applies the file through the game's own setters on every start.
