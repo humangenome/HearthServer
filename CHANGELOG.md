@@ -4,6 +4,10 @@ All notable changes to HearthServer are documented here. The version here is
 kept in lockstep with the `HumanGenome/HearthClient` release tag and the
 `Directory.Build.props` `<Version>`.
 
+## [0.1.104] - 2026-12-08
+
+- The server runs Bellwright's December 7 update. Gameplay settings, password protection, the map and the fourth player all keep working on it.
+
 ## [0.1.103] - 2026-11-26
 
 - Server list queries now ask for Valve's standard challenge first, and each address gets a limited number of replies a second.
