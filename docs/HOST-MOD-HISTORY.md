@@ -7,6 +7,10 @@ to be read correctly. The design notes that still matter stay in the headers.
 ## bw_host (`dist/ue4ss-server/Mods/bw_host/Scripts/main.lua`)
 
 ```text
+v0.18.72: v0.18.71 with the v0.18.69-r33 change merged (2026-12-08, the host overlay since r33): the Travel Sign repair no
+           longer calls UMistBlueprintLibrary::SetMapIconDiscovered. Since Bellwright 27208131 its IconClass is a soft
+           class, and passing a class object crashed the game (logged once as skipped); the player repair RPC and the
+           road-graph refresh stay.
 v0.18.71: HEARTH_ADMIN_STEAM_IDS and the Steam identity read take any personal account's SteamID64: 17 ASCII
            digits from 76561197960265729 to 76561202255233023 (ADMIN_AUTH.isSteamId64). Before, an ID had to
            start 7656119, so the newer accounts Steam will hand out from 7656120 could not be admins (2026-11-12).

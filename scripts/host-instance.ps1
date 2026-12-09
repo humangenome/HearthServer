@@ -658,7 +658,7 @@ public class BwInj {
     // which dereferences AActor::GetWorld and crashes. Reuse the component's own
     // controlled-player array when one is present. With no controlled player, return
     // false so completion is deferred instead of losing the reward or crashing.
-    const long rva = 0x6DFBA50;
+    const long rva = 0x6DFBF70;
     byte[] expected = new byte[]{
       0x48,0x89,0x5C,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x55,0x57,0x41,0x56
     };
@@ -668,9 +668,9 @@ public class BwInj {
     UIntPtr n;
     if(!ReadProcessMemory(h,addr,cur,(uint)cur.Length,out n) || n.ToUInt64()!=(ulong)cur.Length) return "ERR ReadProcessMemory";
     bool already = cur[0]==0x48 && cur[1]==0xB8 && cur[10]==0xFF && cur[11]==0xE0 && cur[12]==0x90 && cur[13]==0x90;
-    if(already) return "OK already patched UMistSharedQuestsComponent::CompleteQuest RVA 0x6DFBA50";
+    if(already) return "OK already patched UMistSharedQuestsComponent::CompleteQuest RVA 0x6DFBF70";
     for(int i=0;i<expected.Length;i++){
-      if(cur[i]!=expected[i]) return "ERR unexpected CompleteQuest prologue at RVA 0x6DFBA50 got " + Hex(cur, expected.Length);
+      if(cur[i]!=expected[i]) return "ERR unexpected CompleteQuest prologue at RVA 0x6DFBF70 got " + Hex(cur, expected.Length);
     }
 
     // Entry arguments: RCX=component, RDX=quest, R8=player, R9=force.
@@ -721,10 +721,10 @@ public class BwInj {
     for(int i=0;i<patch.Length;i++){
       if(verify[i]!=patch[i]) return "ERR verify entry mismatch got " + Hex(verify, verify.Length);
     }
-    return "OK guarded null-player UMistSharedQuestsComponent::CompleteQuest RVA 0x6DFBA50";
+    return "OK guarded null-player UMistSharedQuestsComponent::CompleteQuest RVA 0x6DFBF70";
   }
   public static string PatchTickWorldTravel(int pid, long imageBase){
-    const long rva = 0x44935B0;
+    const long rva = 0x448FC80;
     byte[] expected = new byte[]{0x40,0x55,0x56,0x57,0x48,0x8D,0x6C,0x24,0xB9,0x48,0x81,0xEC,0xE0,0x00,0x00,0x00,0x48,0x8B,0xF1};
     byte[] patch = new byte[]{0xC3,0x90,0x90,0x90,0x90};
     IntPtr h=OpenProcess(0x1FFFFF,false,pid); if(h==IntPtr.Zero) return "ERR OpenProcess";
@@ -734,9 +734,9 @@ public class BwInj {
     if(!ReadProcessMemory(h,addr,cur,(uint)cur.Length,out n)) return "ERR ReadProcessMemory";
     bool already=true;
     for(int i=0;i<patch.Length;i++){ if(cur[i]!=patch[i]){ already=false; break; } }
-    if(already) return "OK already patched UEngine::TickWorldTravel RVA 0x44935B0";
+    if(already) return "OK already patched UEngine::TickWorldTravel RVA 0x448FC80";
     for(int i=0;i<expected.Length;i++){
-      if(cur[i]!=expected[i]) return "ERR unexpected TickWorldTravel prologue at RVA 0x44935B0 got " + Hex(cur, expected.Length);
+      if(cur[i]!=expected[i]) return "ERR unexpected TickWorldTravel prologue at RVA 0x448FC80 got " + Hex(cur, expected.Length);
     }
     uint oldProtect;
     if(!VirtualProtectEx(h,addr,(uint)patch.Length,0x40,out oldProtect)) return "ERR VirtualProtectEx";
@@ -750,10 +750,10 @@ public class BwInj {
     for(int i=0;i<patch.Length;i++){
       if(verify[i]!=patch[i]) return "ERR verify mismatch got " + Hex(verify, verify.Length);
     }
-    return "OK patched UEngine::TickWorldTravel RVA 0x44935B0: " + Hex(expected, patch.Length) + " -> " + Hex(patch, patch.Length);
+    return "OK patched UEngine::TickWorldTravel RVA 0x448FC80: " + Hex(expected, patch.Length) + " -> " + Hex(patch, patch.Length);
   }
   public static string PatchMapFogReveal(int pid, long imageBase){
-    const long rva = 0x4590AE0;
+    const long rva = 0x458D200;
     byte[] expected = new byte[]{0x48,0x89,0x5C,0x24,0x10,0x48,0x89,0x6C,0x24,0x18,0x56,0x57,0x41,0x54,0x41,0x56,0x41,0x57,0x48,0x83,0xEC,0x70};
     byte[] patch = new byte[]{0xC3,0x90,0x90,0x90,0x90};
     IntPtr h=OpenProcess(0x1FFFFF,false,pid); if(h==IntPtr.Zero) return "ERR OpenProcess";
@@ -763,9 +763,9 @@ public class BwInj {
     if(!ReadProcessMemory(h,addr,cur,(uint)cur.Length,out n)) return "ERR ReadProcessMemory";
     bool already=true;
     for(int i=0;i<patch.Length;i++){ if(cur[i]!=patch[i]){ already=false; break; } }
-    if(already) return "OK already patched AMapFog::UpdateFogRevealTextures RVA 0x4590AE0";
+    if(already) return "OK already patched AMapFog::UpdateFogRevealTextures RVA 0x458D200";
     for(int i=0;i<expected.Length;i++){
-      if(cur[i]!=expected[i]) return "ERR unexpected UpdateFogRevealTextures prologue at RVA 0x4590AE0 got " + Hex(cur, expected.Length);
+      if(cur[i]!=expected[i]) return "ERR unexpected UpdateFogRevealTextures prologue at RVA 0x458D200 got " + Hex(cur, expected.Length);
     }
     uint oldProtect;
     if(!VirtualProtectEx(h,addr,(uint)patch.Length,0x40,out oldProtect)) return "ERR VirtualProtectEx";
@@ -779,7 +779,7 @@ public class BwInj {
     for(int i=0;i<patch.Length;i++){
       if(verify[i]!=patch[i]) return "ERR verify mismatch got " + Hex(verify, verify.Length);
     }
-    return "OK patched AMapFog::UpdateFogRevealTextures RVA 0x4590AE0: " + Hex(expected, patch.Length) + " -> " + Hex(patch, patch.Length);
+    return "OK patched AMapFog::UpdateFogRevealTextures RVA 0x458D200: " + Hex(expected, patch.Length) + " -> " + Hex(patch, patch.Length);
   }
   public static string PatchMapFogRevealerCanvas(int pid, long imageBase){
     // The original v0.1.77 crash is UMapRevealerComponent::UpdateMapFogAtLocation
@@ -787,7 +787,7 @@ public class BwInj {
     // Skip only that virtual call in AMapFog::Tick. The actor still runs the rest
     // of its discovery lifecycle, while no host-side render object is touched.
     // Build 24840601 only: unexpected bytes fail closed and keep Lua's full guard.
-    const long rva = 0x458FC77;
+    const long rva = 0x458C397;
     byte[] expected = new byte[]{0xFF,0x90,0x90,0x0A,0x00,0x00};
     byte[] patch = new byte[]{0x90,0x90,0x90,0x90,0x90,0x90};
     IntPtr h=OpenProcess(0x1FFFFF,false,pid); if(h==IntPtr.Zero) return "ERR OpenProcess";
@@ -797,9 +797,9 @@ public class BwInj {
     if(!ReadProcessMemory(h,addr,cur,(uint)cur.Length,out n)) return "ERR ReadProcessMemory";
     bool already=true;
     for(int i=0;i<patch.Length;i++){ if(cur[i]!=patch[i]){ already=false; break; } }
-    if(already) return "OK already patched AMapFog::Tick revealer Canvas call RVA 0x458FC77";
+    if(already) return "OK already patched AMapFog::Tick revealer Canvas call RVA 0x458C397";
     for(int i=0;i<expected.Length;i++){
-      if(cur[i]!=expected[i]) return "ERR unexpected AMapFog::Tick revealer Canvas call at RVA 0x458FC77 got " + Hex(cur, expected.Length);
+      if(cur[i]!=expected[i]) return "ERR unexpected AMapFog::Tick revealer Canvas call at RVA 0x458C397 got " + Hex(cur, expected.Length);
     }
     uint oldProtect;
     if(!VirtualProtectEx(h,addr,(uint)patch.Length,0x40,out oldProtect)) return "ERR VirtualProtectEx";
@@ -813,7 +813,7 @@ public class BwInj {
     for(int i=0;i<patch.Length;i++){
       if(verify[i]!=patch[i]) return "ERR verify mismatch got " + Hex(verify, verify.Length);
     }
-    return "OK patched AMapFog::Tick revealer Canvas call RVA 0x458FC77: " + Hex(expected, patch.Length) + " -> " + Hex(patch, patch.Length);
+    return "OK patched AMapFog::Tick revealer Canvas call RVA 0x458C397: " + Hex(expected, patch.Length) + " -> " + Hex(patch, patch.Length);
   }
   public static string PatchMapFogRestoreRender(int pid, long imageBase){
     // LoadPersistenceData and RestoreMapFog both finish decoding the persisted fog
@@ -823,21 +823,16 @@ public class BwInj {
     // GameThread. Skip each complete render-command tail after the decoded bytes are
     // already in the AMistMapFog fields, preserving fog persistence without touching
     // a render resource on the headless host.
-    long[] rvas = new long[]{0x6DEF346,0x6DF2736};
+    // Build 27247395: LoadPersistenceData, RestoreMapFog and (new in this build) AMistMapFog::BeginPlay upload the decoded
+    // fog through one helper, AMistMapFog::UploadFogToRenderTargets, and the callers' FApp::CanEverRender check is gone, so
+    // the helper is ret-stubbed at its entry: no caller touches a render resource, and the decoded bytes are already in the
+    // fields before each call.
+    long[] rvas = new long[]{0x6DF4D90};
     byte[][] expected = new byte[][]{
-      new byte[]{0x8B,0x85,0xA8,0xFE,0xFF},
-      new byte[]{
-        0x8B,0x87,0x10,0x03,0x00,0x00,0xB1,0x01,0x89,0x45,0xCF,0x89,0x45,0xD3,0x48,0x89,0x75,0xBF,0x48,0x89,0x75,0xC7
-      }
+      new byte[]{0x40,0x55,0x56,0x57,0x48,0x81,0xEC,0x80,0x00,0x00,0x00}
     };
     byte[][] patches = new byte[][]{
-      // Jump to LoadPersistenceData's success epilogue.
-      new byte[]{0xE9,0xB4,0x00,0x00,0x00},
-      // Build 27208131: jump to RestoreMapFog's shared cleanup at +0x27F (its own -nullrhi branch at +0x1D0 goes there
-      // too), which restores every register and frees the buffer itself.
-      new byte[]{
-        0xE9,0xA4,0x00,0x00,0x00
-      }
+      new byte[]{0xC3}
     };
     IntPtr h=OpenProcess(0x1FFFFF,false,pid); if(h==IntPtr.Zero) return "ERR OpenProcess";
     IntPtr[] addrs = new IntPtr[rvas.Length];
@@ -873,7 +868,7 @@ public class BwInj {
         if(verify[i]!=patch[i]) return "ERR verify mismatch RVA 0x" + rvas[site].ToString("X") + " got " + Hex(verify, verify.Length);
       }
     }
-    return "OK bypassed AMistMapFog null-RHI render tails after persistence decode RVAs 0x6DEF346 and 0x6DF2736";
+    return "OK bypassed AMistMapFog null-RHI fog upload: UploadFogToRenderTargets ret-stubbed at RVA 0x6DF4D90";
   }
   public static string PatchSubregionRevealImpl(int pid, long imageBase){
     // UMistRegionManagerComponent::MulticastRevealSubregionsMapFog_Implementation.
@@ -888,8 +883,8 @@ public class BwInj {
     // so joined players still get their map revealed live; only the host-side fog
     // bookkeeping is skipped, which is already inert under null-RHI. FAIL-OPEN on
     // prologue drift like the other fog patches.
-    const long rva = 0x6DF0790;
-    byte[] expected = new byte[]{0x40,0x55,0x53,0x57,0x48,0x8D,0x6C,0x24,0xB0,0x48,0x81,0xEC,0x50,0x01,0x00,0x00,0x48,0x8B,0x05,0x99,0x71,0x53};
+    const long rva = 0x6DF0CB0;
+    byte[] expected = new byte[]{0x40,0x55,0x53,0x57,0x48,0x8D,0x6C,0x24,0xB0,0x48,0x81,0xEC,0x50,0x01,0x00,0x00,0x48,0x8B,0x05,0x79,0xFC,0x4A};
     byte[] patch = new byte[]{0xC3,0x90,0x90,0x90,0x90};
     IntPtr h=OpenProcess(0x1FFFFF,false,pid); if(h==IntPtr.Zero) return "ERR OpenProcess";
     IntPtr addr = new IntPtr(imageBase + rva);
@@ -898,9 +893,9 @@ public class BwInj {
     if(!ReadProcessMemory(h,addr,cur,(uint)cur.Length,out n)) return "ERR ReadProcessMemory";
     bool already=true;
     for(int i=0;i<patch.Length;i++){ if(cur[i]!=patch[i]){ already=false; break; } }
-    if(already) return "OK already patched MulticastRevealSubregionsMapFog_Implementation RVA 0x6DF0790";
+    if(already) return "OK already patched MulticastRevealSubregionsMapFog_Implementation RVA 0x6DF0CB0";
     for(int i=0;i<expected.Length;i++){
-      if(cur[i]!=expected[i]) return "ERR unexpected MulticastRevealSubregionsMapFog_Implementation prologue at RVA 0x6DF0790 got " + Hex(cur, expected.Length);
+      if(cur[i]!=expected[i]) return "ERR unexpected MulticastRevealSubregionsMapFog_Implementation prologue at RVA 0x6DF0CB0 got " + Hex(cur, expected.Length);
     }
     uint oldProtect;
     if(!VirtualProtectEx(h,addr,(uint)patch.Length,0x40,out oldProtect)) return "ERR VirtualProtectEx";
@@ -914,7 +909,7 @@ public class BwInj {
     for(int i=0;i<patch.Length;i++){
       if(verify[i]!=patch[i]) return "ERR verify mismatch got " + Hex(verify, verify.Length);
     }
-    return "OK patched MulticastRevealSubregionsMapFog_Implementation RVA 0x6DF0790: " + Hex(expected, patch.Length) + " -> " + Hex(patch, patch.Length);
+    return "OK patched MulticastRevealSubregionsMapFog_Implementation RVA 0x6DF0CB0: " + Hex(expected, patch.Length) + " -> " + Hex(patch, patch.Length);
   }
   private static string InstallEntryTrampoline(int pid, long imageBase, long rva, string label, byte[] expected, byte[] trampoline, int continuationImmOffset, int continuationOffset){
     IntPtr h=OpenProcess(0x1FFFFF,false,pid); if(h==IntPtr.Zero) return "ERR OpenProcess";
@@ -968,9 +963,9 @@ public class BwInj {
     // Resolve Controller->PlayerState (+0x2C8) and call the game's own
     // SetOwnership(PlayerState*) path so RegisteredOwner, old-owner cleanup,
     // provider replay, and deferred update delivery stay internally consistent.
-    const long rva = 0x6B37AF0;
-    const long setOwnershipRva = 0x6B60EA0;
-    const long controllerSetPlayerStateRva = 0x3BB5130;
+    const long rva = 0x6B36E10;
+    const long setOwnershipRva = 0x6B601B0;
+    const long controllerSetPlayerStateRva = 0x3BB1700;
     byte[] expected = new byte[]{
       0x48,0x89,0x5C,0x24,0x08,0x48,0x89,0x74,0x24,0x10,0x48,0x89,0x7C,0x24,0x20
     };
@@ -979,7 +974,7 @@ public class BwInj {
     };
     byte[] controllerSetPlayerStateExpected = new byte[]{
       0x48,0x89,0x5C,0x24,0x08,0x57,0x48,0x83,0xEC,0x20,
-      0x80,0x3D,0x37,0x0D,0xA3,0x08,0x00,0x48,0x8B,0xDA,0x48,0x8B,0xF9,0x74,0x53,
+      0x80,0x3D,0x67,0xD7,0x9A,0x08,0x00,0x48,0x8B,0xDA,0x48,0x8B,0xF9,0x74,0x53,
       0x48,0x8B,0x81,0xC8,0x02,0x00,0x00
     };
     IntPtr h=OpenProcess(0x1FFFFF,false,pid); if(h==IntPtr.Zero) return "ERR OpenProcess player-map ownership evidence";
@@ -987,12 +982,12 @@ public class BwInj {
     byte[] setOwnershipCur = new byte[setOwnershipExpected.Length];
     if(!ReadProcessMemory(h,new IntPtr(imageBase+setOwnershipRva),setOwnershipCur,(uint)setOwnershipCur.Length,out n) || n.ToUInt64()!=(ulong)setOwnershipCur.Length) return "ERR ReadProcessMemory UMistPlayerMapIconManagerComponent::SetOwnership";
     for(int i=0;i<setOwnershipExpected.Length;i++){
-      if(setOwnershipCur[i]!=setOwnershipExpected[i]) return "ERR unexpected UMistPlayerMapIconManagerComponent::SetOwnership prologue at RVA 0x6B60EA0 got " + Hex(setOwnershipCur, setOwnershipCur.Length);
+      if(setOwnershipCur[i]!=setOwnershipExpected[i]) return "ERR unexpected UMistPlayerMapIconManagerComponent::SetOwnership prologue at RVA 0x6B601B0 got " + Hex(setOwnershipCur, setOwnershipCur.Length);
     }
     byte[] controllerSetPlayerStateCur = new byte[controllerSetPlayerStateExpected.Length];
     if(!ReadProcessMemory(h,new IntPtr(imageBase+controllerSetPlayerStateRva),controllerSetPlayerStateCur,(uint)controllerSetPlayerStateCur.Length,out n) || n.ToUInt64()!=(ulong)controllerSetPlayerStateCur.Length) return "ERR ReadProcessMemory AController::SetPlayerState";
     for(int i=0;i<controllerSetPlayerStateExpected.Length;i++){
-      if(controllerSetPlayerStateCur[i]!=controllerSetPlayerStateExpected[i]) return "ERR unexpected AController::SetPlayerState evidence at RVA 0x3BB5130 got " + Hex(controllerSetPlayerStateCur, controllerSetPlayerStateCur.Length);
+      if(controllerSetPlayerStateCur[i]!=controllerSetPlayerStateExpected[i]) return "ERR unexpected AController::SetPlayerState evidence at RVA 0x3BB1700 got " + Hex(controllerSetPlayerStateCur, controllerSetPlayerStateCur.Length);
     }
     byte[] trampoline = new byte[]{
       0x4D,0x85,0xC0,                         // test r8,r8
@@ -1029,7 +1024,7 @@ public class BwInj {
     // UMistTownHarvestingStructureData::ServerCreateOrder with this==null and AV
     // on the first field read at +0x310. A missing structure-data object cannot
     // accept an order, so leave the request uncommitted instead of crashing.
-    const long rva = 0x65D9250;
+    const long rva = 0x65D6170;
     byte[] expected = new byte[]{
       0x48,0x89,0x5C,0x24,0x08,0x48,0x89,0x6C,0x24,0x10,0x48,0x89,0x74,0x24,0x18
     };
@@ -1052,7 +1047,7 @@ public class BwInj {
     // ClientReturnConnectionToRoad nevertheless dereferences it during an ordinary
     // remote building placement, crashing at +0x0B. Return when either nested
     // context is absent; the client receives no stale placement correction.
-    const long rva = 0x6F06580;
+    const long rva = 0x6F073E0;
     byte[] expected = new byte[]{
       0x48,0x83,0xEC,0x48,
       0x48,0x8B,0x81,0xD8,0x07,0x00,0x00,
@@ -1082,7 +1077,7 @@ public class BwInj {
     // a dedicated host where the UI manager is null. The function returns its
     // context through the hidden RDX result pointer, so return an empty context
     // without touching render/UI state.
-    const long rva = 0x6BAD120;
+    const long rva = 0x6BACEE0;
     byte[] expected = new byte[]{
       0x48,0x89,0x5C,0x24,0x10,0x48,0x89,0x6C,0x24,0x18,0x56,0x57
     };
@@ -1124,14 +1119,14 @@ public class BwInj {
   public static string PatchInfiniteCraftingAmountNullData(int pid, long imageBase){
     // A player's "keep crafting" amount reaches the structure's data by GUID. When that lookup or its cast finds nothing, the
     // broker still calls this with this==null and the host crashes reading +0x3E0.
-    const long rva = 0x65D9E20;
+    const long rva = 0x65D6D40;
     return NullThisGuard(pid,imageBase,rva,"UMistTownRecipeInfiniteCraftingStructureData::ServerSetInfiniteCraftingAmount null-data guard",new byte[]{
       0x48,0x89,0x5C,0x24,0x08,0x48,0x89,0x54,0x24,0x10,0x57,0x48,0x83,0xEC,0x20
     });
   }
   public static string PatchInfiniteCraftingPriorityNullData(int pid, long imageBase){
     // The same broker path as the amount, for the priority (reads +0x388 first).
-    const long rva = 0x65D9F00;
+    const long rva = 0x65D6E20;
     return NullThisGuard(pid,imageBase,rva,"UMistTownRecipeInfiniteCraftingStructureData::ServerSetInfiniteCraftingPriority null-data guard",new byte[]{
       0x48,0x89,0x5C,0x24,0x08,0x48,0x89,0x54,0x24,0x10,0x57,0x48,0x83,0xEC,0x20
     });
@@ -1139,7 +1134,7 @@ public class BwInj {
   public static string PatchTalkExitNullState(int pid, long imageBase){
     // A dialogue's exit writes 1 through the template's pointer at +0xC0. With no talk running that pointer is empty and the
     // host crashes writing address 0. The whole function is these 14 bytes, so the trampoline replaces it.
-    const long rva = 0x69CFF70;
+    const long rva = 0x69CE460;
     byte[] expected = new byte[]{
       0x48,0x8B,0x81,0xC0,0x00,0x00,0x00,0xC7,0x00,0x01,0x00,0x00,0x00,0xC3
     };
@@ -1157,7 +1152,7 @@ public class BwInj {
     // UMistPlayerTalkComponent::SetText calls a virtual function on the object at +0x160 (+0x130 before build 27208131) without
     // checking it. Patched inside the function, at +0x1B8 (+0x14F before 27208131): with nothing there, skip the call and carry on
     // to its end. The call itself stays in the game's code.
-    const long rva = 0x69CCF78;
+    const long rva = 0x69CB468;
     byte[] expected = new byte[]{
       0x48,0x8B,0x8B,0x60,0x01,0x00,0x00,0x0F,0x28,0xD6,0x48,0x8B,0xD6
     };
@@ -1209,7 +1204,7 @@ public class BwInj {
     // own PlayerState is one of them, so a 4-slot server only ever admitted 3 real
     // players. AMistOasisGameSession::InitOptions also overwrites the
     // URL MaxPlayers with it. Return the paid slots plus the host's seat instead.
-    const long rva = 0x6578CA0;
+    const long rva = 0x6575BC0;
     byte[] expected = new byte[]{0xB9,0x04,0x00,0x00,0x00,0xB8,0x01,0x00,0x00,0x00};
     if(sessionPlayers < 2 || sessionPlayers > 65) return "ERR session player count out of range " + sessionPlayers;
     byte[] patch = new byte[]{0xB8,(byte)sessionPlayers,0x00,0x00,0x00,0xC3};
@@ -1220,9 +1215,9 @@ public class BwInj {
     if(!ReadProcessMemory(h,addr,cur,(uint)cur.Length,out n)) return "ERR ReadProcessMemory";
     bool already=true;
     for(int i=0;i<patch.Length;i++){ if(cur[i]!=patch[i]){ already=false; break; } }
-    if(already) return "OK already patched GetMaxSessionPlayers RVA 0x6578CA0 = " + sessionPlayers;
+    if(already) return "OK already patched GetMaxSessionPlayers RVA 0x6575BC0 = " + sessionPlayers;
     for(int i=0;i<expected.Length;i++){
-      if(cur[i]!=expected[i]) return "ERR unexpected GetMaxSessionPlayers bytes at RVA 0x6578CA0 got " + Hex(cur, expected.Length);
+      if(cur[i]!=expected[i]) return "ERR unexpected GetMaxSessionPlayers bytes at RVA 0x6575BC0 got " + Hex(cur, expected.Length);
     }
     uint oldProtect;
     if(!VirtualProtectEx(h,addr,(uint)patch.Length,0x40,out oldProtect)) return "ERR VirtualProtectEx";
@@ -1236,7 +1231,7 @@ public class BwInj {
     for(int i=0;i<patch.Length;i++){
       if(verify[i]!=patch[i]) return "ERR verify mismatch got " + Hex(verify, verify.Length);
     }
-    return "OK patched GetMaxSessionPlayers RVA 0x6578CA0: max 4 -> " + sessionPlayers + " (" + Hex(patch, patch.Length) + ")";
+    return "OK patched GetMaxSessionPlayers RVA 0x6575BC0: max 4 -> " + sessionPlayers + " (" + Hex(patch, patch.Length) + ")";
   }
 }
 "@ -ErrorAction SilentlyContinue
@@ -1452,7 +1447,7 @@ function Start-HostWithRetry {
       L ('native talk-exit null-state patch: ' + $talkExitRes)
       $talkTextRes = [BwInj]::PatchPlayerTalkSetTextNullTarget($cpid, $gameProc0.MainModule.BaseAddress.ToInt64())
       L ('native talk-text null-target patch: ' + $talkTextRes)
-      $ordersRes = 'SKIPPED: build 27208131 checks the owner itself'
+      $ordersRes = 'SKIPPED: build 27247395 checks the owner itself'
       L ('native active-orders null-owner patch: ' + $ordersRes)
     } catch { L ('native player-map/crash patch EXCEPTION: ' + $_.Exception.Message) }
     #
@@ -1518,7 +1513,7 @@ function Start-HostWithRetry {
     # bw_host fires its listen OpenLevel, so the early patch returns from TickWorldTravel
     # too soon and the listen travel bounces without constructing a NetDriver.  The post-bind
     # ret-stub also crash-looped the prior build, so leave TickWorldTravel intact for 24840601.
-    L 'early no-rebrowse patch skipped for Bellwright build 27208131'
+    L 'early no-rebrowse patch skipped for Bellwright build 27247395'
     # Previous behavior:
     # The Mist GameMode self-restarts ~48s after the match reaches InProgress:
     # UEngine::Browse -> LoadMap -> full-GC purge (FinishDestroy on ~69k Texture2D). On a
@@ -1559,7 +1554,7 @@ function Start-HostWithRetry {
       # listen with the patch skipped, while applying it after bind exits the process within
       # ~15s.  Keep the injector method compiled for the next build cut, but do not invoke it
       # on this pinned build.
-      L 'native no-rebrowse patch skipped for Bellwright build 27208131'
+      L 'native no-rebrowse patch skipped for Bellwright build 27247395'
       # RE-ASSERT the CPU pin now that the port is bound: the game resets its own
       # affinity/priority during engine init + the WorldPartition stream, so the pin
       # set at launch can be gone by now. This is the DECISIVE pin (the WARP worker pool

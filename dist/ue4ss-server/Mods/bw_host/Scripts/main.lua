@@ -1,4 +1,4 @@
--- bw_host v0.18.71: Bellwright (UE5.7.4 "Mist") headless host mod for Hearth.
+-- bw_host v0.18.72: Bellwright (UE5.7.4 "Mist") headless host mod for Hearth.
 --   Version history: docs/HOST-MOD-HISTORY.md (moved out of this file in v0.1.102).
 --
 -- Design notes the code depends on:
@@ -336,7 +336,7 @@ local function optionalFieldText(obj, key)
     return tostring(value)
 end
 
-log("mod loaded v0.18.71  port=" .. tostring(GAME_PORT) .. " world=" .. tostring(WORLD_NAME)
+log("mod loaded v0.18.72  port=" .. tostring(GAME_PORT) .. " world=" .. tostring(WORLD_NAME)
     .. " customerMaxPlayers=" .. tostring(CUSTOMER_MAX_PLAYERS)
     .. " nativeMaxPlayers=" .. tostring(NATIVE_MAX_PLAYERS)
     .. " configuredAdmins=" .. tostring(ADMIN_AUTH.count)
@@ -515,6 +515,13 @@ end
 local travelSignRemotePlayerCount = 0
 local travelSignRemotePlayers = {}   -- v0.18.50: pawn full names, never handles
 local serviceTravelSignDiscovery, requestTravelSignPlayerSync, resetTravelSignDiscovery = (function()
+-- v0.18.69-r33 (2026-12-08): Bellwright build 27208131 changed UMistBlueprintLibrary::SetMapIconDiscovered's IconClass
+-- from a class (TSubclassOf) to a soft class (TSoftClassPtr). bw_host passes a UClass object, which UE4SS cannot turn
+-- into a soft pointer, so the engine resolved stale memory as an asset path and crashed (gs 230886, 2026-12-08 07:45:37,
+-- 1 s after a join, in FMistAssetLoadUtils::LoadAssetSynchronous). The fleet runs 27208131 only, so the call is not made
+-- (logged once); the player repair RPC and the road-graph refresh stay. A later version passes the soft class itself.
+local TRAVEL_SIGN_DISCOVERY_CALL = false
+local travelSignDiscoverySkipLogged = false
 -- v0.18.50: object handles must not outlive the tick that produced them.
 -- GetFullName() is "Class /Path.Outer:Sub.Name"; StaticFindObject wants the
 -- path without the class prefix. Resolve at the moment of use, on the thread
@@ -857,12 +864,16 @@ local function repairTravelSignComponent(item, batch)
             if iconClass and iconClass.IsValid and iconClass:IsValid()
                 and classDerivesFromNamed(iconClass, "MistMapFastTravelIconComponent") then
                 local iconName = objFullName(iconClass)
-                local ok, err = pcall(function()
+                local ok, err = true, nil
+                if TRAVEL_SIGN_DISCOVERY_CALL then ok, err = pcall(function()
                     if playerSync then
                         library:SetMapIconDiscovered(iconClass, false)
                     end
                     library:SetMapIconDiscovered(iconClass, true)
-                end)
+                end) elseif not travelSignDiscoverySkipLogged then
+                    travelSignDiscoverySkipLogged = true
+                    log("travel sign discovery call skipped on this build (SetMapIconDiscovered takes a soft class; v0.18.69-r33)")
+                end
                 if ok then
                     repaired = repaired + 1
                     table.insert(classes, iconName)

@@ -27,10 +27,10 @@ namespace HearthServer.Services;
 internal static class InjectVerb
 {
     // Default RVA for UEngine::TickWorldTravel in BellwrightGame-Win64-Shipping.exe
-    // (UE5.7.4 build 27208131, 2026-12-07; the prologue below is unchanged from 24840601).
+    // (UE5.7.4 build 27247395, 2026-12-09; the prologue below is unchanged from 24840601).
     // The caller SHOULD pass the RVA explicitly (--patch-tickworldtravel <hex>) so a new game
     // build only needs a pin bump, never a server recompile; this default exists only as a fallback.
-    private const long DefaultTickWorldTravelRva = 0x44935B0;
+    private const long DefaultTickWorldTravelRva = 0x448FC80;
 
     // UEngine::TickWorldTravel function prologue we expect to overwrite, and the
     // ret-stub we replace it with (C3 = ret, then NOP padding).

@@ -28,8 +28,12 @@
 //   - the end of the first full pass: ClientCompleteInitialSync, as the game does.
 //
 // Everything runs on the game thread, inside the game's own calls.  Build-locked to
-// Bellwright 27208131 (SizeOfImage plus the prologue of every hooked function); on any
+// Bellwright 27247395 (SizeOfImage plus the prologue of every hooked function); on any
 // other build it installs nothing and says so in the log.
+//
+// Re-cut for 27247395 (2026-12-09, the "Hotfix [December 9]"): every function below has the same
+// code as in 27208131 apart from where it and its calls sit, so only the addresses moved (the
+// data block by -0x87000).
 //
 // Re-cut for 27208131 (2026-12-07): the FMistDataSerializer(char, bool) constructor is gone
 // (inlined into TickComponent, which now zeroes the serializer and writes the client index at
@@ -51,26 +55,26 @@
 namespace
 {
 constexpr wchar_t kGameModule[] = L"BellwrightGame-Win64-Shipping.exe";
-constexpr std::uintptr_t kExpectedImageSize = 0x0d373000;
+constexpr std::uintptr_t kExpectedImageSize = 0x0d2dd000;
 
-// ---- game functions (build 27208131) ----------------------------------------------------
-constexpr std::uintptr_t kRvaAddClient = 0x065677C0;          // UMistDataBrokerComponent::AddClient
-constexpr std::uintptr_t kRvaRemoveClient = 0x06570E90;       // UMistDataBrokerComponent::RemoveClient
-constexpr std::uintptr_t kRvaMarkTransmitReady = 0x0656D5F0;  // UMistDataBrokerComponent::MarkTransmitReady
-constexpr std::uintptr_t kRvaTickComponent = 0x06572B10;      // UMistDataBrokerComponent::TickComponent
-constexpr std::uintptr_t kRvaSerializerCtor = 0x06566C60;     // FMistDataSerializer() (no arguments)
-constexpr std::uintptr_t kRvaSerializerCtorTail = 0x06566D4A; // its mov word [rcx+140h],0FF00h (count 0, index 0xFF)
-constexpr std::uintptr_t kRvaClientUpdateData = 0x06370370;   // UMistDataBrokerPlayerComponent::ClientUpdateData
-constexpr std::uintptr_t kRvaClientTransmitReady = 0x06370340;
-constexpr std::uintptr_t kRvaClientCompleteInitialSync = 0x06370310;
-constexpr std::uintptr_t kRvaFindDataItem = 0x0656A270;       // TMap<FMistDataKey, UMistData*>::Find
-constexpr std::uintptr_t kRvaWeakAssign = 0x015FAE00;         // FWeakObjectPtr::operator=(FObjectPtr)
-constexpr std::uintptr_t kRvaWeakGet = 0x015FEC00;            // FWeakObjectPtr::Get
-constexpr std::uintptr_t kRvaGetOwnerRole = 0x03AA6800;       // UActorComponent::GetOwnerRole
+// ---- game functions (build 27247395) ----------------------------------------------------
+constexpr std::uintptr_t kRvaAddClient = 0x065646E0;          // UMistDataBrokerComponent::AddClient
+constexpr std::uintptr_t kRvaRemoveClient = 0x0656DDB0;       // UMistDataBrokerComponent::RemoveClient
+constexpr std::uintptr_t kRvaMarkTransmitReady = 0x0656A510;  // UMistDataBrokerComponent::MarkTransmitReady
+constexpr std::uintptr_t kRvaTickComponent = 0x0656FA30;      // UMistDataBrokerComponent::TickComponent
+constexpr std::uintptr_t kRvaSerializerCtor = 0x06563B80;     // FMistDataSerializer() (no arguments)
+constexpr std::uintptr_t kRvaSerializerCtorTail = 0x06563C6A; // its mov word [rcx+140h],0FF00h (count 0, index 0xFF)
+constexpr std::uintptr_t kRvaClientUpdateData = 0x0636D100;   // UMistDataBrokerPlayerComponent::ClientUpdateData
+constexpr std::uintptr_t kRvaClientTransmitReady = 0x0636D0D0;
+constexpr std::uintptr_t kRvaClientCompleteInitialSync = 0x0636D0A0;
+constexpr std::uintptr_t kRvaFindDataItem = 0x06567190;       // TMap<FMistDataKey, UMistData*>::Find
+constexpr std::uintptr_t kRvaWeakAssign = 0x015F7920;         // FWeakObjectPtr::operator=(FObjectPtr)
+constexpr std::uintptr_t kRvaWeakGet = 0x015FB720;            // FWeakObjectPtr::Get
+constexpr std::uintptr_t kRvaGetOwnerRole = 0x03AA2DD0;       // UActorComponent::GetOwnerRole
 // ---- game data ---------------------------------------------------------------------------
-constexpr std::uintptr_t kRvaSerializeSize = 0x0C69A4D8;      // FMistDataSerializer::SerializeSize (int)
-constexpr std::uintptr_t kRvaBurstRpcsCvar = 0x0C69A460;      // -> int: batches per burst (mist.data.MaxRpcCount)
-constexpr std::uintptr_t kRvaBurstBytesCvar = 0x0C69A448;     // -> int: bytes per burst (mist.data.MaxRpcSize)
+constexpr std::uintptr_t kRvaSerializeSize = 0x0C6134D8;      // FMistDataSerializer::SerializeSize (int)
+constexpr std::uintptr_t kRvaBurstRpcsCvar = 0x0C613460;      // -> int: batches per burst (mist.data.MaxRpcCount)
+constexpr std::uintptr_t kRvaBurstBytesCvar = 0x0C613448;     // -> int: bytes per burst (mist.data.MaxRpcSize)
 
 // ---- layouts -----------------------------------------------------------------------------
 // UMistDataBrokerComponent
@@ -354,7 +358,7 @@ bool PrepareHook(HookSite& site)
     }
     if (!IsReadable(target, site.length) || std::memcmp(target, site.expected, site.length) != 0)
     {
-        Log("install refused: %s prologue does not match build 27208131", site.name);
+        Log("install refused: %s prologue does not match build 27247395", site.name);
         return false;
     }
     site.trampoline = static_cast<unsigned char*>(
@@ -729,7 +733,7 @@ void Install()
     }
     if (!ReadModuleBase())
     {
-        Log("install refused: not Bellwright build 27208131 (module or image size)");
+        Log("install refused: not Bellwright build 27247395 (module or image size)");
         return;
     }
     g_serializerCtor = reinterpret_cast<SerializerCtorFn>(g_base + kRvaSerializerCtor);
@@ -765,7 +769,7 @@ void Install()
         const auto* at = reinterpret_cast<const unsigned char*>(g_base + probe.rva);
         if (!IsReadable(at, sizeof(probe.expected)) || std::memcmp(at, probe.expected, sizeof(probe.expected)) != 0)
         {
-            Log("install refused: %s does not match build 27208131", probe.name);
+            Log("install refused: %s does not match build 27247395", probe.name);
             return;
         }
     }
@@ -797,7 +801,7 @@ void Install()
             return;
         }
     g_installed = true;
-    Log("installed for Bellwright 27208131: unseated players get world data beside the game's three seats");
+    Log("installed for Bellwright 27247395: unseated players get world data beside the game's three seats");
 }
 
 void WriteStatusFile()

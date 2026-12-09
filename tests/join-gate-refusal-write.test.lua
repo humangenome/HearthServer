@@ -82,7 +82,8 @@ end
 check(code:find("PrologueMatches(kRvaFStringAssign, kFStringAssignPrologue", 1, true) ~= nil,
     "the game's operator= is build-checked by its prologue before install")
 -- build 27208131 (the 2026-12-07 re-cut): operator= moved 0x0120CF80 -> 0x01218840
-check(code:find("kRvaFStringAssign = 0x01218840", 1, true) ~= nil, "operator= is the RVA AMistOasisGameMode::PreLogin calls")
+-- build 27247395 (the 2026-12-09 hotfix re-cut): operator= moved 0x01218840 -> 0x01215320 (PreLogin+0x58F calls it)
+check(code:find("kRvaFStringAssign = 0x01215320", 1, true) ~= nil, "operator= is the RVA AMistOasisGameMode::PreLogin calls")
 check(code:find('kRefusalText%[%] = L"') ~= nil, "the refusal text is a static wide literal in this module (the game copies it)")
 
 print(string.format("%d/%d passed", n - fails, n))
