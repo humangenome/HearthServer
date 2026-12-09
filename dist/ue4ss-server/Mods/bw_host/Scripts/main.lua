@@ -517,8 +517,8 @@ local travelSignRemotePlayers = {}   -- v0.18.50: pawn full names, never handles
 local serviceTravelSignDiscovery, requestTravelSignPlayerSync, resetTravelSignDiscovery = (function()
 -- v0.18.69-r33 (2026-12-08): Bellwright build 27208131 changed UMistBlueprintLibrary::SetMapIconDiscovered's IconClass
 -- from a class (TSubclassOf) to a soft class (TSoftClassPtr). bw_host passes a UClass object, which UE4SS cannot turn
--- into a soft pointer, so the engine resolved stale memory as an asset path and crashed (gs 230886, 2026-12-08 07:45:37,
--- 1 s after a join, in FMistAssetLoadUtils::LoadAssetSynchronous). The fleet runs 27208131 only, so the call is not made
+-- into a soft pointer, so the engine resolved stale memory as an asset path and crashed the game 1 s after a join
+-- (in FMistAssetLoadUtils::LoadAssetSynchronous). The fleet runs 27208131 only, so the call is not made
 -- (logged once); the player repair RPC and the road-graph refresh stay. A later version passes the soft class itself.
 local TRAVEL_SIGN_DISCOVERY_CALL = false
 local travelSignDiscoverySkipLogged = false
