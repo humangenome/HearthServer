@@ -4,6 +4,10 @@ All notable changes to HearthServer are documented here. The version here is
 kept in lockstep with the `HumanGenome/HearthClient` release tag and the
 `Directory.Build.props` `<Version>`.
 
+## [0.1.106] - 2026-12-14
+
+- The server runs Bellwright's December 14 hotfix. Gameplay settings, password protection, the map and the fourth player all keep working on it.
+
 ## [0.1.105] - 2026-12-09
 
 - The server runs Bellwright's December 9 hotfix. Gameplay settings, password protection, the map and the fourth player all keep working on it.
