@@ -4,7 +4,7 @@
 // joining player through UMistDataBrokerComponent.  That broker seats at most
 // GetMaxDataBrokerClients() = 3 remote players: a fixed 3-entry client array in the broker
 // (this+0x1C0, the next member starts at +0x1D8) and a fixed 3-entry dirty-mask array in
-// every UMistData (+0xA8, the next member starts at +0xC0).  The game is built as one
+// every UMistData (+0xB0 since 27319866, +0xA8 before; the next member starts 0x18 later).  The game is built as one
 // listening host plus three guests.  A headless host owns the host seat, so a fourth guest
 // who is let past the session cap joins the world but is never seated: AddClient finds no
 // free entry and returns, the player never gets data or ClientCompleteInitialSync, and its
@@ -15,7 +15,7 @@
 // game's own protocol with the game's own functions:
 //
 //   - what changed: read at the top of the broker's tick, from the broker's dirty list
-//     (+0x138) and each object's pending mask (+0xA0), and from the delete list (+0x148).
+//     (+0x138) and each object's pending mask (+0xA8 since 27319866, +0xA0 before), and from the delete list (+0x148).
 //     MarkDirtyBit defers to a side set while the broker ticks, so those values are exactly
 //     what the game hands its own three seats in that tick.
 //   - how it is sent: FMistDataSerializer batches of up to 8 entries through
@@ -28,9 +28,16 @@
 //   - the end of the first full pass: ClientCompleteInitialSync, as the game does.
 //
 // Everything runs on the game thread, inside the game's own calls.  Build-locked to
-// Bellwright 27247395 (SizeOfImage plus the prologue of every hooked function); on any
+// Bellwright 27319866 (SizeOfImage plus the prologue of every hooked function); on any
 // other build it installs nothing and says so in the log.
 //
+// Re-cut for 27319866 (2026-12-14, the "Hotfix [December 14]"): UMistData grew by 8 bytes before its pending mask (the
+// per-seat "has it" mask became 64 bits, +0x94 dword -> +0x98 qword), so the pending mask moved +0xA0 -> +0xA8 (read in
+// MarkDirtyBit and TickComponent) and the per-seat dirty masks +0xA8 -> +0xB0 (not touched here). GUID +0x78, wire type
+// +0x90 and key type +0x91 are unchanged. The broker still seats GetMaxDataBrokerClients() = 3 (unchanged) in +0x1C0;
+// AddClient only gained a log line when no seat is free; +0x138, +0x148 and the serializer are unchanged. Every other
+// function below is the same code as in 27247395 apart from where it and its calls sit (data block +0x141C0, read at the
+// three loads in TickComponent).
 // Re-cut for 27247395 (2026-12-09, the "Hotfix [December 9]"): every function below has the same
 // code as in 27208131 apart from where it and its calls sit, so only the addresses moved (the
 // data block by -0x87000).
@@ -55,26 +62,26 @@
 namespace
 {
 constexpr wchar_t kGameModule[] = L"BellwrightGame-Win64-Shipping.exe";
-constexpr std::uintptr_t kExpectedImageSize = 0x0d2dd000;
+constexpr std::uintptr_t kExpectedImageSize = 0x0d2f2000;
 
-// ---- game functions (build 27247395) ----------------------------------------------------
-constexpr std::uintptr_t kRvaAddClient = 0x065646E0;          // UMistDataBrokerComponent::AddClient
-constexpr std::uintptr_t kRvaRemoveClient = 0x0656DDB0;       // UMistDataBrokerComponent::RemoveClient
-constexpr std::uintptr_t kRvaMarkTransmitReady = 0x0656A510;  // UMistDataBrokerComponent::MarkTransmitReady
-constexpr std::uintptr_t kRvaTickComponent = 0x0656FA30;      // UMistDataBrokerComponent::TickComponent
-constexpr std::uintptr_t kRvaSerializerCtor = 0x06563B80;     // FMistDataSerializer() (no arguments)
-constexpr std::uintptr_t kRvaSerializerCtorTail = 0x06563C6A; // its mov word [rcx+140h],0FF00h (count 0, index 0xFF)
-constexpr std::uintptr_t kRvaClientUpdateData = 0x0636D100;   // UMistDataBrokerPlayerComponent::ClientUpdateData
-constexpr std::uintptr_t kRvaClientTransmitReady = 0x0636D0D0;
-constexpr std::uintptr_t kRvaClientCompleteInitialSync = 0x0636D0A0;
-constexpr std::uintptr_t kRvaFindDataItem = 0x06567190;       // TMap<FMistDataKey, UMistData*>::Find
-constexpr std::uintptr_t kRvaWeakAssign = 0x015F7920;         // FWeakObjectPtr::operator=(FObjectPtr)
-constexpr std::uintptr_t kRvaWeakGet = 0x015FB720;            // FWeakObjectPtr::Get
-constexpr std::uintptr_t kRvaGetOwnerRole = 0x03AA2DD0;       // UActorComponent::GetOwnerRole
+// ---- game functions (build 27319866) ----------------------------------------------------
+constexpr std::uintptr_t kRvaAddClient = 0x065657C0;          // UMistDataBrokerComponent::AddClient
+constexpr std::uintptr_t kRvaRemoveClient = 0x0656EF10;       // UMistDataBrokerComponent::RemoveClient
+constexpr std::uintptr_t kRvaMarkTransmitReady = 0x0656B670;  // UMistDataBrokerComponent::MarkTransmitReady
+constexpr std::uintptr_t kRvaTickComponent = 0x06570B90;      // UMistDataBrokerComponent::TickComponent
+constexpr std::uintptr_t kRvaSerializerCtor = 0x06564C60;     // FMistDataSerializer() (no arguments)
+constexpr std::uintptr_t kRvaSerializerCtorTail = 0x06564D4A; // its mov word [rcx+140h],0FF00h (count 0, index 0xFF)
+constexpr std::uintptr_t kRvaClientUpdateData = 0x0636E360;   // UMistDataBrokerPlayerComponent::ClientUpdateData
+constexpr std::uintptr_t kRvaClientTransmitReady = 0x0636E330;
+constexpr std::uintptr_t kRvaClientCompleteInitialSync = 0x0636E300;
+constexpr std::uintptr_t kRvaFindDataItem = 0x065682F0;       // TMap<FMistDataKey, UMistData*>::Find
+constexpr std::uintptr_t kRvaWeakAssign = 0x015F7980;         // FWeakObjectPtr::operator=(FObjectPtr)
+constexpr std::uintptr_t kRvaWeakGet = 0x015FB780;            // FWeakObjectPtr::Get
+constexpr std::uintptr_t kRvaGetOwnerRole = 0x03AA31C0;       // UActorComponent::GetOwnerRole
 // ---- game data ---------------------------------------------------------------------------
-constexpr std::uintptr_t kRvaSerializeSize = 0x0C6134D8;      // FMistDataSerializer::SerializeSize (int)
-constexpr std::uintptr_t kRvaBurstRpcsCvar = 0x0C613460;      // -> int: batches per burst (mist.data.MaxRpcCount)
-constexpr std::uintptr_t kRvaBurstBytesCvar = 0x0C613448;     // -> int: bytes per burst (mist.data.MaxRpcSize)
+constexpr std::uintptr_t kRvaSerializeSize = 0x0C627698;      // FMistDataSerializer::SerializeSize (int)
+constexpr std::uintptr_t kRvaBurstRpcsCvar = 0x0C627620;      // -> int: batches per burst (mist.data.MaxRpcCount)
+constexpr std::uintptr_t kRvaBurstBytesCvar = 0x0C627608;     // -> int: bytes per burst (mist.data.MaxRpcSize)
 
 // ---- layouts -----------------------------------------------------------------------------
 // UMistDataBrokerComponent
@@ -95,7 +102,7 @@ constexpr std::size_t kDeletedStride = 0x14;
 constexpr std::size_t kDataGuid = 0x78;
 constexpr std::size_t kDataWireType = 0x90;
 constexpr std::size_t kDataKeyType = 0x91;
-constexpr std::size_t kDataPendingMask = 0xA0;
+constexpr std::size_t kDataPendingMask = 0xA8;   // 0xA0 until 27247395
 // UMistDataBrokerPlayerComponent
 constexpr std::size_t kCompOwner = 0xB0;       // AActor* (the player controller)
 constexpr std::size_t kCompSeatIndex = 0xEC;   // int32, -1 = not seated
@@ -358,7 +365,7 @@ bool PrepareHook(HookSite& site)
     }
     if (!IsReadable(target, site.length) || std::memcmp(target, site.expected, site.length) != 0)
     {
-        Log("install refused: %s prologue does not match build 27247395", site.name);
+        Log("install refused: %s prologue does not match build 27319866", site.name);
         return false;
     }
     site.trampoline = static_cast<unsigned char*>(
@@ -733,7 +740,7 @@ void Install()
     }
     if (!ReadModuleBase())
     {
-        Log("install refused: not Bellwright build 27247395 (module or image size)");
+        Log("install refused: not Bellwright build 27319866 (module or image size)");
         return;
     }
     g_serializerCtor = reinterpret_cast<SerializerCtorFn>(g_base + kRvaSerializerCtor);
@@ -769,7 +776,7 @@ void Install()
         const auto* at = reinterpret_cast<const unsigned char*>(g_base + probe.rva);
         if (!IsReadable(at, sizeof(probe.expected)) || std::memcmp(at, probe.expected, sizeof(probe.expected)) != 0)
         {
-            Log("install refused: %s does not match build 27247395", probe.name);
+            Log("install refused: %s does not match build 27319866", probe.name);
             return;
         }
     }
@@ -801,7 +808,7 @@ void Install()
             return;
         }
     g_installed = true;
-    Log("installed for Bellwright 27247395: unseated players get world data beside the game's three seats");
+    Log("installed for Bellwright 27319866: unseated players get world data beside the game's three seats");
 }
 
 void WriteStatusFile()

@@ -20,62 +20,65 @@
 namespace
 {
 constexpr wchar_t kGameModule[] = L"BellwrightGame-Win64-Shipping.exe";
-// Bellwright build 27247395 (Steam "Hotfix [December 9]", 2026-12-09; re-cut from 27208131). Every setter/getter
+// Bellwright build 27319866 (Steam "Hotfix [December 14]", 2026-12-14; re-cut from 27247395). Every setter/getter
 // below is the UMistGameSettingsData public of that name in the build's PDB (never an identical-code-folded
-// neighbour); each function's code is unchanged from 27208131 apart from where it sits, so every pair still stores and
-// loads the same field. The singleton is the pointer UMistGameSettingsData::Get loads (mov rax,[rip+...]), the slot
-// after the weak world key it compares (lea rcx,[rip+...]); read on the 27247395 exe.
-constexpr char kExpectedExeSha256[] = "dd77eb671e5f6660d2b955812321fa1ec8246d961466a497134bd516fa3a78eb";
-constexpr std::uintptr_t kSettingsSingletonRva = 0x0c613540;
-constexpr std::uintptr_t kExpectedImageSize = 0x0d2dd000;
+// neighbour). On 27319866 UMistData grew by 8 bytes before its pending mask (MarkDirtyBit now uses this+0xA8, was
+// +0xA0), so every settings field moved +8 (0xD8..0x10D -> 0xE0..0x115) and each setter/getter's one store/load moved
+// with it; every setter still stores the field its getter loads (read on both exes). The persistent interface its
+// children pass to MarkPersistenceDirty moved 0xC8 -> 0xD0 the same way. The singleton is the pointer
+// UMistGameSettingsData::Get loads (mov rax,[rip+...]), the slot after the weak world key it compares
+// (lea rcx,[rip+...]); read on the 27319866 exe (0xC627700, was 0xC613540).
+constexpr char kExpectedExeSha256[] = "bcadb5cc5facf0363dce343d08ab32408d2c9cfb52b1ba26d8c835f1753ba707";
+constexpr std::uintptr_t kSettingsSingletonRva = 0x0c627700;
+constexpr std::uintptr_t kExpectedImageSize = 0x0d2f2000;
 
-constexpr std::uintptr_t kSetRaidsEnabled = 0x0200d3e0;
-constexpr std::uintptr_t kSetRaidsOnOutposts = 0x0657d720;
-constexpr std::uintptr_t kSetRaidFrequency = 0x023a5080;
-constexpr std::uintptr_t kSetRaidStrength = 0x023a50f0;
-constexpr std::uintptr_t kSetBrigandsRaidFrequency = 0x023a5130;
-constexpr std::uintptr_t kSetBrigandsRaidStrength = 0x0657d400;
-constexpr std::uintptr_t kSetBanditsMigrationFrequency = 0x0657d3f0;
-constexpr std::uintptr_t kSetMultipleThreats = 0x0657d620;
-constexpr std::uintptr_t kSetWeaponRequirements = 0x0657dc80;
-constexpr std::uintptr_t kSetArmorRequirements = 0x0657d3c0;
-constexpr std::uintptr_t kSetFoodSpoilageSpeed = 0x0657d420;
-constexpr std::uintptr_t kSetHungerSpeed = 0x0657d520;
-constexpr std::uintptr_t kSetEquipmentBreakingSpeed = 0x04373f00;
-constexpr std::uintptr_t kSetSkillsLearningSpeed = 0x0657da00;
-constexpr std::uintptr_t kSetMeleeDamage = 0x0657d610;
-constexpr std::uintptr_t kSetRangedDamage = 0x0458b840;
-constexpr std::uintptr_t kSetVillageNeeds = 0x0657dc50;
-constexpr std::uintptr_t kSetVillageNeedsReward = 0x0657dc70;
-constexpr std::uintptr_t kSetVillageNeedsPenalty = 0x0657dc60;
-constexpr std::uintptr_t kSetFishingDifficulty = 0x0657d410;
-constexpr std::uintptr_t kSetShowDialogueChoiceEffects = 0x0657d9f0;
+constexpr std::uintptr_t kSetRaidsEnabled = 0x0657e870;
+constexpr std::uintptr_t kSetRaidsOnOutposts = 0x0657e880;
+constexpr std::uintptr_t kSetRaidFrequency = 0x04ed94d0;
+constexpr std::uintptr_t kSetRaidStrength = 0x0657e860;
+constexpr std::uintptr_t kSetBrigandsRaidFrequency = 0x0657e530;
+constexpr std::uintptr_t kSetBrigandsRaidStrength = 0x0657e540;
+constexpr std::uintptr_t kSetBanditsMigrationFrequency = 0x0657e520;
+constexpr std::uintptr_t kSetMultipleThreats = 0x0657e760;
+constexpr std::uintptr_t kSetWeaponRequirements = 0x0657ede0;
+constexpr std::uintptr_t kSetArmorRequirements = 0x0657e500;
+constexpr std::uintptr_t kSetFoodSpoilageSpeed = 0x04374240;
+constexpr std::uintptr_t kSetHungerSpeed = 0x0657e660;
+constexpr std::uintptr_t kSetEquipmentBreakingSpeed = 0x0657e550;
+constexpr std::uintptr_t kSetSkillsLearningSpeed = 0x0458bc30;
+constexpr std::uintptr_t kSetMeleeDamage = 0x0657e750;
+constexpr std::uintptr_t kSetRangedDamage = 0x0657e890;
+constexpr std::uintptr_t kSetVillageNeeds = 0x0657edb0;
+constexpr std::uintptr_t kSetVillageNeedsReward = 0x0657edd0;
+constexpr std::uintptr_t kSetVillageNeedsPenalty = 0x0657edc0;
+constexpr std::uintptr_t kSetFishingDifficulty = 0x0657e560;
+constexpr std::uintptr_t kSetShowDialogueChoiceEffects = 0x0657eb60;
 
-constexpr std::uintptr_t kGetRaidsEnabled = 0x01284e40;
-constexpr std::uintptr_t kGetRaidsOnOutposts = 0x06577670;
-constexpr std::uintptr_t kGetRaidFrequency = 0x06577420;
-constexpr std::uintptr_t kGetRaidStrength = 0x03679190;
-constexpr std::uintptr_t kGetBrigandsRaidFrequency = 0x06574660;
-constexpr std::uintptr_t kGetBrigandsRaidStrength = 0x06574800;
-constexpr std::uintptr_t kGetBanditsMigrationFrequency = 0x065744f0;
-constexpr std::uintptr_t kGetMultipleThreats = 0x06575d60;
-constexpr std::uintptr_t kGetWeaponRequirements = 0x065783f0;
-constexpr std::uintptr_t kGetArmorRequirements = 0x065740e0;
-constexpr std::uintptr_t kGetFoodSpoilageSpeed = 0x065758b0;
-constexpr std::uintptr_t kGetHungerSpeed = 0x06575a70;
-constexpr std::uintptr_t kGetEquipmentBreakingSpeed = 0x043670f0;
-constexpr std::uintptr_t kGetSkillsLearningSpeed = 0x04367100;
-constexpr std::uintptr_t kGetMeleeDamage = 0x04ec29f0;
-constexpr std::uintptr_t kGetRangedDamage = 0x04588990;
-constexpr std::uintptr_t kGetVillageNeeds = 0x065783c0;
-constexpr std::uintptr_t kGetVillageNeedsReward = 0x065783e0;
-constexpr std::uintptr_t kGetVillageNeedsPenalty = 0x065783d0;
-constexpr std::uintptr_t kGetFishingDifficulty = 0x065758a0;
-constexpr std::uintptr_t kGetShowDialogueChoiceEffects = 0x06577c90;
+constexpr std::uintptr_t kGetRaidsEnabled = 0x065787b0;
+constexpr std::uintptr_t kGetRaidsOnOutposts = 0x065787c0;
+constexpr std::uintptr_t kGetRaidFrequency = 0x06578550;
+constexpr std::uintptr_t kGetRaidStrength = 0x065786f0;
+constexpr std::uintptr_t kGetBrigandsRaidFrequency = 0x065757c0;
+constexpr std::uintptr_t kGetBrigandsRaidStrength = 0x06575960;
+constexpr std::uintptr_t kGetBanditsMigrationFrequency = 0x06575650;
+constexpr std::uintptr_t kGetMultipleThreats = 0x06576e90;
+constexpr std::uintptr_t kGetWeaponRequirements = 0x06579530;
+constexpr std::uintptr_t kGetArmorRequirements = 0x06575250;
+constexpr std::uintptr_t kGetFoodSpoilageSpeed = 0x04367430;
+constexpr std::uintptr_t kGetHungerSpeed = 0x04367440;
+constexpr std::uintptr_t kGetEquipmentBreakingSpeed = 0x04ec2c60;
+constexpr std::uintptr_t kGetSkillsLearningSpeed = 0x04588d80;
+constexpr std::uintptr_t kGetMeleeDamage = 0x06576d00;
+constexpr std::uintptr_t kGetRangedDamage = 0x06578a20;
+constexpr std::uintptr_t kGetVillageNeeds = 0x06579520;
+constexpr std::uintptr_t kGetVillageNeedsReward = 0x04297470;
+constexpr std::uintptr_t kGetVillageNeedsPenalty = 0x04299050;
+constexpr std::uintptr_t kGetFishingDifficulty = 0x052385d0;
+constexpr std::uintptr_t kGetShowDialogueChoiceEffects = 0x06578df0;
 
-constexpr std::uintptr_t kMarkPersistenceDirty = 0x068e9240;
-constexpr std::uintptr_t kMarkDirtyBit = 0x06579a60;
-constexpr std::uintptr_t kPersistentInterfaceOffset = 0xc8; // unchanged: UMistData children still pass this+0xC8
+constexpr std::uintptr_t kMarkPersistenceDirty = 0x068ed3f0;
+constexpr std::uintptr_t kMarkDirtyBit = 0x0657aba0;
+constexpr std::uintptr_t kPersistentInterfaceOffset = 0xd0; // 27319866: UMistData grew 8 bytes; its children pass this+0xD0 (98 call sites; 0xC8 on 27247395)
 
 constexpr std::array<const char*, 22> kCanonicalKeys = {
     "managed",
@@ -627,7 +630,7 @@ void Service()
         return;
     }
     auto** singleton = reinterpret_cast<void**>(base + kSettingsSingletonRva);
-    if (!IsReadable(singleton, sizeof(*singleton)) || !*singleton || !IsReadable(*singleton, 0x110))
+    if (!IsReadable(singleton, sizeof(*singleton)) || !*singleton || !IsReadable(*singleton, 0x118))
     {
         WriteStatus(statusPath, "state=pending\r\nerror=settings_unavailable\r\n");
         return;

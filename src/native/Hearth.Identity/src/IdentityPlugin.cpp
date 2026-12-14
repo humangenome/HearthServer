@@ -15,7 +15,7 @@
 //
 // Files (HearthServer owns both): <root>\HearthServer\data\identity\token.key (64 hex = the 32-byte HMAC key) and
 // <root>\HearthServer\data\identity\steam-map.tsv ("steam64<TAB>first computer id" lines). Log: <Logs>\bw_identity.log,
-// never the token. Build-locked to Bellwright 27247395 (SizeOfImage plus the prologue of every function it calls or
+// never the token. Build-locked to Bellwright 27319866 (SizeOfImage plus the prologue of every function it calls or
 // hooks); on any other build it installs nothing and says so.
 //
 // Join password (2026-11-02, Hearth:JoinPassword): the same hook also refuses a join that does not carry the
@@ -45,19 +45,22 @@
 namespace
 {
 constexpr wchar_t kGameModule[] = L"BellwrightGame-Win64-Shipping.exe";
-constexpr std::uintptr_t kExpectedImageSize = 0x0d2dd000;
+constexpr std::uintptr_t kExpectedImageSize = 0x0d2f2000;
 
-// ---- game functions (build 27247395, from the game's PDB; RVA = .text offset + 0x1000) --------------------------
-constexpr std::uintptr_t kRvaPreLogin = 0x066585F0;           // AMistOasisGameMode::PreLogin (hooked)
-constexpr std::uintptr_t kRvaUniqueIdFromString = 0x03F5E800; // FUniqueNetIdRepl::UniqueIdFromString(FName, const FString&)
-constexpr std::uintptr_t kRvaFNameCtor = 0x013C3CB0;          // FName::FName(const TCHAR*, EFindName)
-constexpr std::uintptr_t kRvaFStringAssign = 0x01215320;      // FString::operator=(const TCHAR*), the game's own refusal write
+// ---- game functions (build 27319866, from the game's PDB; RVA = .text offset + 0x1000) --------------------------
+constexpr std::uintptr_t kRvaPreLogin = 0x0665C9E0;           // AMistOasisGameMode::PreLogin (hooked)
+constexpr std::uintptr_t kRvaUniqueIdFromString = 0x03F5EB90; // FUniqueNetIdRepl::UniqueIdFromString(FName, const FString&)
+constexpr std::uintptr_t kRvaFNameCtor = 0x013C3D10;          // FName::FName(const TCHAR*, EFindName)
+constexpr std::uintptr_t kRvaFStringAssign = 0x01215380;      // FString::operator=(const TCHAR*), the game's own refusal write
 
 // Build 27247395's PreLogin (the 12/9 hotfix rewrote it: it now also reads the joiner's NativeId/EOSId options for
 // crossplay, and still takes any id whose type is not EOS as passed, so the swapped id below still reaches it) saves
 // rbx in its home slot and pushes seven registers before its frame (lea rbp; sub rsp,110h; the stack cookie). The 16
 // bytes below are whole instructions, position independent (rsp-relative store and pushes), and no branch in PreLogin
 // lands inside its first 21 bytes (checked in the build's own code, 2026-12-09). The jump written over them is 14.
+// Build 27319866 ("Hotfix [December 14]", 2026-12-14): PreLogin is the same code (size 0x7D0, 507 instructions); only
+// the image-base-relative tables it indexes moved (+0xEF80/+0xEF90), the 16 bytes above are unchanged, no branch lands in
+// its first 21 bytes (81 branches read), and PreLogin+0x58F still calls operator= (now 0x01215380).
 constexpr unsigned char kPreLoginPrologue[16] = {
     0x48, 0x89, 0x5C, 0x24, 0x18,             // mov [rsp+18h], rbx
     0x55,                                     // push rbp
@@ -395,7 +398,7 @@ void Install()
     ResolvePaths();
     if (!ReadModuleBase())
     {
-        Log("install refused: not Bellwright build 27247395 (module or SizeOfImage differs; join password NOT enforced)");
+        Log("install refused: not Bellwright build 27319866 (module or SizeOfImage differs; join password NOT enforced)");
         return;
     }
     if (!PrologueMatches(kRvaPreLogin, kPreLoginPrologue, sizeof(kPreLoginPrologue)) ||
@@ -403,7 +406,7 @@ void Install()
         !PrologueMatches(kRvaFNameCtor, kFNameCtorPrologue, sizeof(kFNameCtorPrologue)) ||
         !PrologueMatches(kRvaFStringAssign, kFStringAssignPrologue, sizeof(kFStringAssignPrologue)))
     {
-        Log("install refused: a prologue does not match build 27247395 (no identity swap, join password NOT enforced)");
+        Log("install refused: a prologue does not match build 27319866 (no identity swap, join password NOT enforced)");
         return;
     }
     g_uniqueIdFromString = reinterpret_cast<UniqueIdFromStringFn>(g_base + kRvaUniqueIdFromString);
